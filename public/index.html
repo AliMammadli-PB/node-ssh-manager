@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SSH Manager</title>
+  <meta name="description" content="Web-based SSH and MySQL connection manager">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="main-view" class="view">
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <span class="logo-icon">◆</span>
+          <span class="app-title" data-i18n="appTitle">SSH Manager</span>
+          <select id="lang-select" class="lang-select" title="Dil / Language" aria-label="Language">
+            <option value="tr">Türkçe</option>
+            <option value="en">English</option>
+            <option value="de">Deutsch</option>
+            <option value="ar">العربية</option>
+            <option value="fa">فارسی</option>
+            <option value="az">Azərbaycan</option>
+            <option value="ru">Русский</option>
+          </select>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-shortcuts" title="Kısayollar" data-i18n="shortcuts">⌨ Kısayollar</button>
+        </div>
+        <nav class="sidebar-nav">
+          <section class="nav-section">
+            <h3 data-i18n="connections">Bağlantılar</h3>
+            <button type="button" class="btn btn-primary btn-block" id="btn-add-connection" data-i18n="newConnection">+ Yeni bağlantı</button>
+            <ul id="connection-list" class="connection-list"></ul>
+          </section>
+          <section class="nav-section">
+            <h3 data-i18n="favoriteCommands">Favori komutlar</h3>
+            <ul id="favorite-list" class="favorite-list"></ul>
+          </section>
+        </nav>
+      </aside>
+      <aside id="shortcuts-panel" class="shortcuts-panel" aria-hidden="true">
+        <div class="shortcuts-panel-header">
+          <h2 data-i18n="shortcuts">Kısayollar</h2>
+          <button type="button" class="modal-close btn-close-shortcuts" aria-label="Kapat">&times;</button>
+        </div>
+        <input type="text" id="shortcuts-search" class="shortcuts-search" data-i18n="searchShortcuts" data-i18n-attr="placeholder" placeholder="Ara (Ctrl+C, yapıştır...)">
+        <ul id="shortcuts-list" class="shortcuts-list"></ul>
+        <div id="shortcut-detail" class="shortcut-detail" hidden></div>
+      </aside>
+      <div id="shortcuts-overlay" class="shortcuts-overlay hidden" aria-hidden="true"></div>
+      <main class="main terminal-split">
+        <section class="terminal-panel" data-panel="1">
+          <div class="terminal-toolbar">
+            <span class="panel-label">1</span>
+            <select class="connection-select" data-panel="1">
+              <option value="" data-i18n="selectConnection">Bağlantı seçin</option>
+            </select>
+            <button type="button" class="btn btn-primary btn-connect" data-panel="1" data-i18n="connect">Bağlan</button>
+            <button type="button" class="btn btn-ghost btn-disconnect hidden" data-panel="1" data-i18n="disconnect">Kes</button>
+            <span class="status connection-status" data-panel="1"></span>
+            <button type="button" class="btn btn-ghost btn-sm btn-fullscreen" data-panel="1" title="Tam ekran">⛶</button>
+          </div>
+          <div class="terminal-wrap">
+            <pre class="terminal-output" data-panel="1"></pre>
+            <div class="terminal-input-wrap">
+              <span class="terminal-prompt" data-panel="1">$</span>
+              <input type="text" class="terminal-input" data-panel="1" placeholder="Komut (Ctrl+C ile kes)" autocomplete="off">
+              <button type="button" class="btn btn-ghost btn-sm btn-terminal-interrupt" data-panel="1" title="Ctrl+C">Ctrl+C</button>
+            </div>
+          </div>
+        </section>
+        <div class="terminal-split-divider"></div>
+        <section class="terminal-panel" data-panel="2">
+          <div class="terminal-toolbar">
+            <span class="panel-label">2</span>
+            <select class="connection-select" data-panel="2">
+              <option value="" data-i18n="selectConnection">Bağlantı seçin</option>
+            </select>
+            <button type="button" class="btn btn-primary btn-connect" data-panel="2" data-i18n="connect">Bağlan</button>
+            <button type="button" class="btn btn-ghost btn-disconnect hidden" data-panel="2" data-i18n="disconnect">Kes</button>
+            <span class="status connection-status" data-panel="2"></span>
+            <button type="button" class="btn btn-ghost btn-sm btn-fullscreen" data-panel="2" title="Tam ekran">⛶</button>
+          </div>
+          <div class="terminal-wrap">
+            <pre class="terminal-output" data-panel="2"></pre>
+            <div class="terminal-input-wrap">
+              <span class="terminal-prompt" data-panel="2">$</span>
+              <input type="text" class="terminal-input" data-panel="2" placeholder="Komut (Ctrl+C ile kes)" autocomplete="off">
+              <button type="button" class="btn btn-ghost btn-sm btn-terminal-interrupt" data-panel="2" title="Ctrl+C">Ctrl+C</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div id="modal-connection" class="modal hidden">
+      <div class="modal-header">
+        <h2 id="modal-connection-title" data-i18n="newConnectionTitle">Yeni bağlantı</h2>
+        <button type="button" class="modal-close" aria-label="Kapat">&times;</button>
+      </div>
+      <form id="form-connection" class="modal-body">
+        <input type="hidden" id="conn-id">
+        <div class="form-row">
+          <label data-i18n="name">Ad</label>
+          <input type="text" id="conn-name" required placeholder="Örn: Production SSH">
+        </div>
+        <div class="form-row">
+          <label data-i18n="type">Tür</label>
+          <select id="conn-type">
+            <option value="ssh">SSH</option>
+            <option value="mysql">MySQL</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label data-i18n="host">Host</label>
+          <input type="text" id="conn-host" required placeholder="138.199.146.81">
+        </div>
+        <div class="form-row">
+          <label data-i18n="port">Port</label>
+          <input type="number" id="conn-port" placeholder="22 (SSH) / 3306 (MySQL)">
+        </div>
+        <div class="form-row">
+          <label data-i18n="user">Kullanıcı</label>
+          <input type="text" id="conn-username" required>
+        </div>
+        <div class="form-row">
+          <label data-i18n="password">Şifre</label>
+          <input type="password" id="conn-password" placeholder="Boş bırakılabilir">
+        </div>
+        <div class="form-row" id="row-extra">
+          <label data-i18n="extra">Ek (JSON)</label>
+          <input type="text" id="conn-extra" placeholder='{"initialCd":"/var/www/...","database":"lab"}'>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost modal-cancel" data-i18n="cancel">İptal</button>
+          <button type="submit" class="btn btn-primary" data-i18n="save">Kaydet</button>
+        </div>
+      </form>
+    </div>
+    <div id="modal-favorite" class="modal hidden">
+      <div class="modal-header">
+        <h2 data-i18n="addFavorite">Favori komut ekle</h2>
+        <button type="button" class="modal-close" aria-label="Kapat">&times;</button>
+      </div>
+      <form id="form-favorite" class="modal-body">
+        <input type="hidden" id="fav-conn-id">
+        <div class="form-row">
+          <label data-i18n="label">Etiket</label>
+          <input type="text" id="fav-label" required placeholder="Örn: Build + PM2 Restart">
+        </div>
+        <div class="form-row">
+          <label data-i18n="command">Komut</label>
+          <textarea id="fav-command" rows="4" required placeholder="npm run build && pm2 restart all"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost modal-cancel" data-i18n="cancel">İptal</button>
+          <button type="submit" class="btn btn-primary" data-i18n="add">Ekle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/i18n.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

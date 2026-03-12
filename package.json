@@ -1,0 +1,37 @@
+{
+  "name": "node-ssh-manager",
+  "version": "1.0.0",
+  "description": "Web-based SSH and MySQL connection manager — live terminal, dual panels, favorites, i18n",
+  "main": "server.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AliMammadli-PB/node-ssh-manager.git"
+  },
+  "keywords": [
+    "ssh",
+    "mysql",
+    "terminal",
+    "connection-manager",
+    "nodejs",
+    "websocket"
+  ],
+  "author": "",
+  "license": "MIT",
+  "scripts": {
+    "build": "node -e \"console.log('No build step')\"",
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "playwright test",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "ws": "^8.14.2",
+    "ssh2": "^1.15.0",
+    "mysql2": "^3.6.5",
+    "better-sqlite3": "^9.2.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.40.0"
+  }
+}

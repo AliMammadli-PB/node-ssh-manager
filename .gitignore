@@ -1,0 +1,33 @@
+# Veritabanı – bağlantı bilgileriniz burada, asla paylaşmayın
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Bağımlılıklar
+node_modules/
+
+# Ortam / gizli dosyalar
+.env
+.env.local
+.env.*.local
+*.pem
+
+# Loglar ve geçici dosyalar
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Test çıktıları (Playwright)
+test-results/
+playwright-report/
+playwright/.cache/
+blob-report/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
