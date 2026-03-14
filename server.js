@@ -186,6 +186,7 @@ wss.on('connection', (ws) => {
             password: c.password || undefined,
             database: extra.database || undefined,
             waitForConnections: true,
+            multipleStatements: true,
           });
           mysqlPool = pool;
           pool.getConnection()
@@ -204,8 +205,28 @@ wss.on('connection', (ws) => {
         } else if (connConfig?.type === 'mysql' && mysqlPool && msg.text) {
           const sql = msg.text.trim();
           if (!sql) return;
-          mysqlPool.execute(sql).then(([rows]) => {
-            send(ws, formatTable(rows) + '\r\n');
+          mysqlPool.query(sql).then(([result]) => {
+            let out = '';
+            const isResultSet = Array.isArray(result) && result.length > 0 &&
+              typeof result[0] === 'object' && result[0] !== null && !Array.isArray(result[0]) &&
+              !('affectedRows' in result[0]);
+            if (isResultSet) {
+              out = formatTable(result) + '\r\n';
+            } else {
+              const results = Array.isArray(result) ? result : [result];
+              for (const r of results) {
+                if (Array.isArray(r) && r.length > 0) {
+                  out += formatTable(r) + '\r\n';
+                } else if (r && typeof r.affectedRows === 'number') {
+                  out += 'Query OK, ' + r.affectedRows + ' row(s) affected\r\n';
+                } else if (r && typeof r.insertId === 'number') {
+                  out += 'Query OK, insert id ' + r.insertId + '\r\n';
+                } else if (r && (r.affectedRows !== undefined || r.insertId !== undefined)) {
+                  out += 'Query OK\r\n';
+                }
+              }
+            }
+            if (out) send(ws, out);
           }).catch((err) => {
             send(ws, 'Error: ' + err.message + '\r\n');
           });
